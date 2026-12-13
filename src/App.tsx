@@ -7,7 +7,8 @@ import {
   CrewPolicy,
   INITIAL_APPROVAL_ITEMS,
 } from './data/bosunData';
-import { NavTab, TopNav } from './components/TopNav';
+import type { NavTab } from './components/TopNav';
+import { Sidebar, TopUtilityBar } from './components/Sidebar';
 import { HomeDashboard } from './components/HomeDashboard';
 import { ApprovalsWorkspace } from './components/ApprovalsWorkspace';
 import { BatchApprovalModal } from './components/BatchApprovalModal';
@@ -32,6 +33,8 @@ export function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [unreadNotifications, setUnreadNotifications] = useState(2);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Keyboard shortcuts: `/` opens search, `Escape` closes modals
   useEffect(() => {
@@ -192,62 +195,77 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F2F4F7] text-[#0F172A] flex flex-col">
-      <TopNav
+    <div className="min-h-screen bg-[#F2F4F7] text-[#0F172A] flex">
+      <Sidebar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
         waitingCount={waitingItems.length}
-        onOpenSearch={() => setSearchOpen(true)}
-        unreadNotifications={unreadNotifications}
-        onToggleNotifications={() => {
-          setUnreadNotifications(0);
-          setActiveTab('approvals');
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+        mobileOpen={mobileMenuOpen}
+        onCloseMobile={() => setMobileMenuOpen(false)}
+        onOpenAskBosun={() => {
+          setAskPrompt(undefined);
+          setAskOpen(true);
         }}
       />
 
-      <main className="flex-1 max-w-[1440px] w-full mx-auto px-5 sm:px-7 py-6 pb-20">
-        <AnimatePresence mode="wait">
-          {activeTab === 'home' && (
-            <HomeDashboard
-              key="home"
-              items={items}
-              onOpenApprovals={openApprovals}
-              onOpenBatchModal={() => setBatchModalOpen(true)}
-              onOpenAskBosun={(prompt) => {
-                setAskPrompt(prompt);
-                setAskOpen(true);
-              }}
-              onNavigateTab={(t) => setActiveTab(t)}
-              batchApprovedJustNow={batchApprovedJustNow}
-            />
-          )}
+      <div className="flex-1 min-w-0 flex flex-col">
+        <TopUtilityBar
+          onOpenMobileMenu={() => setMobileMenuOpen(true)}
+          onOpenSearch={() => setSearchOpen(true)}
+          onOpenApprovals={() => openApprovals()}
+          unreadNotifications={unreadNotifications}
+          onToggleNotifications={() => {
+            setUnreadNotifications(0);
+            setActiveTab('approvals');
+          }}
+        />
 
-          {activeTab === 'approvals' && (
-            <ApprovalsWorkspace
-              key="approvals"
-              items={items}
-              selectedItemId={selectedItemId}
-              onSelectItem={setSelectedItemId}
-              onApproveItem={handleApproveItem}
-              onSendBackItem={handleSendBackItem}
-              onUpdateItemProposal={handleUpdateProposal}
-              onUndoItem={handleUndoSingle}
-              onOpenBatchModal={() => setBatchModalOpen(true)}
-              policies={policies}
-              onTogglePolicy={handleTogglePolicy}
-            />
-          )}
+        <main className="flex-1 max-w-[1400px] w-full mx-auto px-5 sm:px-7 py-6 pb-20">
+          <AnimatePresence mode="wait">
+            {activeTab === 'home' && (
+              <HomeDashboard
+                key="home"
+                items={items}
+                onOpenApprovals={openApprovals}
+                onOpenBatchModal={() => setBatchModalOpen(true)}
+                onOpenAskBosun={(prompt) => {
+                  setAskPrompt(prompt);
+                  setAskOpen(true);
+                }}
+                onNavigateTab={(t) => setActiveTab(t)}
+                batchApprovedJustNow={batchApprovedJustNow}
+              />
+            )}
 
-          {activeTab !== 'home' && activeTab !== 'approvals' && (
-            <SecondaryViews
-              key={activeTab}
-              tab={activeTab}
-              items={items}
-              onOpenApprovalItem={(id) => openApprovals(id)}
-            />
-          )}
-        </AnimatePresence>
-      </main>
+            {activeTab === 'approvals' && (
+              <ApprovalsWorkspace
+                key="approvals"
+                items={items}
+                selectedItemId={selectedItemId}
+                onSelectItem={setSelectedItemId}
+                onApproveItem={handleApproveItem}
+                onSendBackItem={handleSendBackItem}
+                onUpdateItemProposal={handleUpdateProposal}
+                onUndoItem={handleUndoSingle}
+                onOpenBatchModal={() => setBatchModalOpen(true)}
+                policies={policies}
+                onTogglePolicy={handleTogglePolicy}
+              />
+            )}
+
+            {activeTab !== 'home' && activeTab !== 'approvals' && (
+              <SecondaryViews
+                key={activeTab}
+                tab={activeTab}
+                items={items}
+                onOpenApprovalItem={(id) => openApprovals(id)}
+              />
+            )}
+          </AnimatePresence>
+        </main>
+      </div>
 
       {/* Batch Approval Modal */}
       <BatchApprovalModal
